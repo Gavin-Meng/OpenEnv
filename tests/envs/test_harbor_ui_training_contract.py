@@ -69,6 +69,24 @@ def test_invalid_mask_cannot_be_hidden_by_the_download_path():
         _contract(result.model_dump())
 
 
+@pytest.mark.parametrize(
+    "field, index, invalid",
+    [
+        ("prompt_token_ids", 0, True),
+        ("completion_token_ids", 1, "4"),
+        ("per_token_logps", 0, False),
+        ("loss_mask", 3, True),
+    ],
+)
+def test_downloads_reject_coerced_training_values(field, index, invalid):
+    payload = rollout().model_dump()
+    payload["turns"][0][field][index] = invalid
+    with pytest.raises(ValueError, match=field):
+        _training_trace(payload)
+    with pytest.raises(ValueError, match=field):
+        _contract(payload)
+
+
 def test_typed_download_matches_session_capture_and_keeps_audit_separate():
     from unittest.mock import MagicMock
 
